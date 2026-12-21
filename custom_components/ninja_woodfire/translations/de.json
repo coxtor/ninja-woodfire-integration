@@ -279,6 +279,10 @@
       "name": "Garvorgang konfigurieren",
       "description": "Mehrere Gareinstellungen in einem einzigen Befehl anwenden, damit sie sich nicht gegenseitig überschreiben.",
       "fields": {
+        "device_id": {
+          "name": "Grill",
+          "description": "Der oder die Grills, die eingestellt werden."
+        },
         "mode": {
           "name": "Garmodus",
           "description": "Zu verwendender Garmodus, z. B. roast oder smoker."

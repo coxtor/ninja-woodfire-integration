@@ -67,6 +67,23 @@ async def test_configure_cook_service_can_start(hass, entry):
     assert (kwargs["mode"], kwargs["temp"], kwargs["seconds"]) == ("bake", 180, 1200)
 
 
+async def test_configure_cook_service_still_accepts_a_target(hass, entry):
+    """Automations written against the old `target:` form keep working."""
+    client = _client(mk_state())
+    await setup_integration(hass, entry, client)
+    entry.runtime_data._burst_refresh = AsyncMock()
+
+    await hass.services.async_call(
+        DOMAIN,
+        "configure_cook",
+        {"mode": "bake", "temp": 180, "duration": 20, "start": True},
+        target={"device_id": _device_id(hass, entry)},
+        blocking=True,
+    )
+
+    assert client.start_cook.await_count == 1
+
+
 async def test_configure_cook_service_rejects_an_unknown_device(hass, entry):
     await setup_integration(hass, entry, _client())
     with pytest.raises(ServiceValidationError):

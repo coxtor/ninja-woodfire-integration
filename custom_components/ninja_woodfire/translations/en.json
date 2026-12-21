@@ -279,6 +279,10 @@
       "name": "Configure cook",
       "description": "Apply several cook settings in a single command, so they cannot overwrite each other.",
       "fields": {
+        "device_id": {
+          "name": "Grill",
+          "description": "The grill(s) to configure."
+        },
         "mode": {
           "name": "Cook mode",
           "description": "Cook mode to use, e.g. roast or smoker."

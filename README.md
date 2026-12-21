@@ -183,14 +183,13 @@ Normally you only need `--app` — the rest are for edge cases.
 
 - **`ninja_woodfire.configure_cook`** — change several cook settings in one
   atomic call instead of racing separate `number`/`switch`/`select` services.
-  Target a device; all fields are optional and only the ones you pass are
-  changed:
+  Pick the grill with `device_id`; all other fields are optional and only the
+  ones you pass are changed:
 
   ```yaml
   service: ninja_woodfire.configure_cook
-  target:
-    device_id: <your grill>
   data:
+    device_id: <your grill>
     mode: roast            # one of the supported cook modes
     temp: 200               # °C — heat level 1–3 in grill mode, target temp otherwise
     duration: 40             # total cook duration in MINUTES, including elapsed time
