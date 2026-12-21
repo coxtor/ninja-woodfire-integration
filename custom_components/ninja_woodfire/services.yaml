@@ -1,8 +1,11 @@
 configure_cook:
-  target:
-    device:
-      integration: ninja_woodfire
   fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: ninja_woodfire
+          multiple: true
     mode:
       example: roast
       selector:
