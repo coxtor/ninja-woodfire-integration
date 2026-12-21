@@ -18,6 +18,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 
+from ._lib.api.auth0 import Auth0Session
+from ._lib.api.aws import AwsCloudClient, device_summary
 from ._lib.api.ayla import AuthError, AylaCloudClient, TransportError
 from ._lib.const import REGION_DEFAULTS, make_region
 
@@ -88,6 +90,16 @@ def _opt(value: str | None) -> str | None:
     return value or None
 
 
+
+async def _aws_devices(aws: AwsCloudClient) -> list[dict[str, Any]]:
+    try:
+        records = await aws.list_devices()
+    except TransportError as err:
+        _LOGGER.debug("AWS device listing failed: %s", err)
+        return []
+    return [d for d in map(device_summary, records) if d]
+
+
 class NinjaWoodfireConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
@@ -131,15 +143,21 @@ class NinjaWoodfireConfigFlow(ConfigFlow, domain=DOMAIN):
                 aws_rest_base=_opt(user_input.get(CONF_AWS_API_BASE)),
                 aws_api_key=_opt(user_input.get(CONF_AWS_API_KEY)),
             )
+            http = async_get_clientsession(self.hass)
+            auth = Auth0Session(user_input[CONF_EMAIL], user_input[CONF_PASSWORD], region)
             client = AylaCloudClient(
                 email=user_input[CONF_EMAIL],
                 password=user_input[CONF_PASSWORD],
                 region=region,
-                session=async_get_clientsession(self.hass),
+                session=http,
+                auth=auth,
             )
             try:
                 await client.login()
                 self._devices = await client.get_devices()
+                if not self._devices:
+                    # Grills onboarded after the Ayla -> AWS migration are only on AWS.
+                    self._devices = await _aws_devices(AwsCloudClient(auth, region, http))
             except AuthError:
                 errors["base"] = "invalid_auth"
             except TransportError as err:

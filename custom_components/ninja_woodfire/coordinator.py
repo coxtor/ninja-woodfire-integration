@@ -145,6 +145,7 @@ class NinjaWoodfireCoordinator(DataUpdateCoordinator[CombinedState]):
         aws: AwsCloudClient | None = None,
         ble: GrillTransport | None = None,
         beacon_slot: tuple[bytes, bytes] | None = None,
+        aws_only: bool = False,
     ) -> None:
         super().__init__(
             hass,
@@ -157,9 +158,12 @@ class NinjaWoodfireCoordinator(DataUpdateCoordinator[CombinedState]):
         # `transport`, which follows the backend the grill is connected to.
         self.client = client
         self.aws = aws
+        # A grill unknown to Ayla never switches away from AWS.
+        self.aws_only = aws_only and aws is not None
         # Local BLE is preferred when configured; cloud (Ayla/AWS) is the fallback.
         self.ble = ble
-        self.transport: GrillTransport = ble or client
+        self._cloud: GrillTransport | None = aws if self.aws_only else client
+        self.transport: GrillTransport = ble or self._cloud
         # Real grill serial (DSN) learned from BLE grill-info; falls back to dsn.
         self.grill_serial: str | None = None
         self._ble_recheck_at = 0.0
@@ -326,10 +330,10 @@ class NinjaWoodfireCoordinator(DataUpdateCoordinator[CombinedState]):
                     # whichever backend ends up serving this poll's data.
                     self._ble_last_online = False
                 # Fall back to the cloud only if we have a cloud client.
-                if self.transport is self.ble and self.client is not None:
+                if self.transport is self.ble and self._cloud is not None:
                     self._ble_recheck_at = time.monotonic() + _BLE_RETRY_S
                     _LOGGER.info("Grill %s BLE unavailable; using cloud", self.dsn)
-                    self.transport = self.client
+                    self.transport = self._cloud
                     state = await self.transport.get_combined_state(self.dsn)
                 elif self.transport is self.ble:
                     # Local-only: a couldn't-connect is normal when the grill is
@@ -819,7 +823,7 @@ class NinjaWoodfireCoordinator(DataUpdateCoordinator[CombinedState]):
 
     def _should_switch(self, state: CombinedState) -> bool:
         """Until AWS answers once, then every few minutes while the grill is offline."""
-        if self.aws is None or time.monotonic() < self._backend_check_at:
+        if self.aws is None or self.aws_only or time.monotonic() < self._backend_check_at:
             return False
         return not state.online or (self.backend == "ayla" and not self._aws_reached)
 
@@ -1676,6 +1680,8 @@ class NinjaWoodfireCoordinator(DataUpdateCoordinator[CombinedState]):
     async def async_set_grill_name(self, new_name: str) -> None:
         if self.client is None:
             raise HomeAssistantError("Renaming needs a cloud account (local-only mode)")
+        if self.aws_only:
+            raise HomeAssistantError("Renaming is not supported for grills only on AWS")
         await self._command(self.client.set_grill_name(self.dsn, new_name))
         await self._burst_refresh()
 

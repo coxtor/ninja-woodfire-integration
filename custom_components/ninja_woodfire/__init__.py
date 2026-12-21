@@ -12,7 +12,7 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ._lib.api.auth0 import Auth0Session
-from ._lib.api.aws import AwsCloudClient
+from ._lib.api.aws import AwsCloudClient, device_summary
 from ._lib.api.ayla import AylaCloudClient
 from ._lib.api.errors import AuthError, TransportError
 from ._lib.capabilities import (
@@ -118,12 +118,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinjaWoodfireConfigEntry
         raise ConfigEntryNotReady(str(err)) from err
 
     dsn = entry.data[CONF_DSN]
+    aws = AwsCloudClient(auth, region, http)
     device = next((d for d in devices if d.get("dsn") == dsn), None)
+    # Grills onboarded after the Ayla -> AWS migration are only on AWS.
+    aws_only = device is None
+    if aws_only:
+        try:
+            device = device_summary(await aws.find_device(dsn))
+        except TransportError as err:
+            raise ConfigEntryNotReady(str(err)) from err
     if device is None:
         raise ConfigEntryNotReady(f"device {dsn} not found in account")
     capabilities = for_oem_model(device.get("oem_model"))
     device_key = int(device.get("key", 0))
-    if not device_key:
+    if not device_key and not aws_only:
         raise ConfigEntryNotReady(f"device {dsn} has no device key")
 
     ble, beacon_slot = _build_ble_transport(hass, entry)
@@ -135,7 +143,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: NinjaWoodfireConfigEntry
         dsn=dsn,
         capabilities=capabilities,
         device_key=device_key,
-        aws=AwsCloudClient(auth, region, http),
+        aws=aws,
+        aws_only=aws_only,
         ble=ble,
         beacon_slot=beacon_slot,
         device_info_extra={

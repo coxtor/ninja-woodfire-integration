@@ -200,6 +200,26 @@ def _telemetry_confirms(before: dict[str, Any], after: dict[str, Any],
     return True
 
 
+def device_summary(device: Any) -> dict[str, Any] | None:
+    """Ayla-style summary of an AWS device record, for grills only on AWS.
+
+    The AWS deviceId stands in for the DSN; find_device() matches on it.
+    """
+    if not isinstance(device, dict) or not device.get("deviceId"):
+        return None
+    registry = device.get("registry") if isinstance(device.get("registry"), dict) else {}
+    metadata = device.get("metadata") if isinstance(device.get("metadata"), dict) else {}
+    model = str(registry.get("modelNumber") or "")
+    return {
+        "dsn": str(device["deviceId"]),
+        "product_name": str(metadata.get("name") or metadata.get("deviceName") or ""),
+        "oem_model": model,
+        "model": model,
+        "sw_version": str(registry.get("OTA_FW_VERSION") or ""),
+        "key": 0,
+    }
+
+
 class AwsCloudClient:
     """Async client for grills on SharkNinja's AWS backend."""
 
@@ -274,6 +294,12 @@ class AwsCloudClient:
             f"/devicesEndUserController/{household}/users/{await self._user_id()}",
             params={"includeRegistry": "true", "includeConnectivityStatus": "true"},
         )
+
+    async def list_devices(self) -> list[dict[str, Any]]:
+        """All device records of the account."""
+        data = await self._resolving(self._list_devices)
+        items = data.get("items") if isinstance(data, dict) else None
+        return [d for d in items if isinstance(d, dict)] if isinstance(items, list) else []
 
     async def find_device(self, dsn: str) -> dict[str, Any] | None:
         """The grill's device record, matched by Ayla DSN or appliance serial."""

@@ -274,7 +274,9 @@ threshold.
 
 SharkNinja is moving grills from Ayla to its own AWS backend. Migrated grills
 are detected and used automatically (the *Backend* sensor shows which is live);
-Ayla is still used for setup and renaming. AWS queues commands for a
+Ayla is still used for setup and renaming. Grills registered after the
+migration are only on AWS: setup finds them there, and renaming isn't
+available for them. AWS queues commands for a
 disconnected grill, so a cook is only started on a connected grill and an
 unacknowledged start is withdrawn after 20 s.
 
