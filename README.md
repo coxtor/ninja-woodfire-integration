@@ -19,7 +19,7 @@ Home Assistant — **fully local over Bluetooth**, or over the Ninja cloud.
 |---|---|---|
 | OG900-EU | EU | Developed and tested against this unit (author's own grill); local BLE + cloud |
 | OG901UK | UK | Reports itself as `OG900-EU` over the wire — works out of the box ([#3](https://github.com/coxtor/ninja-woodfire-integration/issues/3)) |
-| OG900 | NA | Cloud confirmed working by a community member ([#2](https://github.com/coxtor/ninja-woodfire-integration/issues/2)); local BLE untested on NA |
+| OG900 | NA | Cloud confirmed working by community members ([#2](https://github.com/coxtor/ninja-woodfire-integration/issues/2), [#6](https://github.com/coxtor/ninja-woodfire-integration/issues/6)); local BLE untested on NA |
 | Other Woodfire variants | — | Likely the same protocol, untested for lack of the hardware |
 
 Other Ninja Woodfire models likely speak the same protocol and could be
